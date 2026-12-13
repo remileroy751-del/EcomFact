@@ -6,6 +6,17 @@ plugins {
 android {
     namespace 'com.ecomfact.app'
     compileSdk 35
+
+    // Aligne Java et Kotlin sur JDK 17 utilisé par GitHub Actions.
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
     defaultConfig {
         applicationId 'com.ecomfact.app'
         minSdk 29

@@ -60,3 +60,6 @@ La vidange de poubelle est appliquée à chaque chambre et chaque période de fa
 ## Remarque sur WhatsApp
 
 Android transmet l'image de la facture à WhatsApp si l'application est installée. Pour des raisons liées au fonctionnement du partage Android/WhatsApp, l'utilisateur doit confirmer le contact ou la conversation dans WhatsApp ; l'application ne peut pas envoyer silencieusement la facture à un numéro.
+
+## Correction de compilation JVM
+Java et Kotlin ciblent désormais tous deux JVM 17, conformément au JDK 17 configuré dans GitHub Actions.
