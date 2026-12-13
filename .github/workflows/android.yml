@@ -1,8 +1,12 @@
 name: Build EcomFact APK
+
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -10,17 +14,37 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+
+      # Une nouvelle tentative permet de reprendre les dépendances déjà téléchargées
+      # si un dépôt distant renvoie temporairement HTTP 429.
+      - name: Build debug APK (with retry)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Compilation EcomFact - tentative ${attempt}/3"
+            if gradle --no-daemon --max-workers=2 assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Échec temporaire. Nouvelle tentative dans 30 secondes..."
+              sleep 30
+            fi
+          done
+          echo "La compilation a échoué après 3 tentatives."
+          exit 1
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

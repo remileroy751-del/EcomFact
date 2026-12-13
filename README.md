@@ -29,7 +29,7 @@ EcomFact permet de gérer les relevés d'électricité et les factures de 1 à 1
 6. Quand l'exécution est terminée avec le statut vert, ouvrez l'exécution puis téléchargez l'artefact **EcomFact-APK**. Il contient `app-debug.apk`.
 7. Transférez l'APK sur le téléphone Android et installez-le. Si nécessaire, autorisez temporairement l'installation depuis cette source dans les paramètres Android.
 
-Le workflow utilise JDK 17, Gradle 8.9 et Android Gradle Plugin 8.7.3. Il produit un APK debug installable pour les essais. Pour une distribution publique, il faudra ensuite générer un APK/AAB signé avec une clé de signature privée.
+Le workflow utilise JDK 17, Gradle 8.9 et Android Gradle Plugin 8.7.3. Il privilégie un miroir Google de Maven Central pour limiter les erreurs HTTP 429, conserve les dépôts officiels en secours et relance la compilation jusqu’à trois fois en cas d’échec temporaire. Il produit un APK debug installable pour les essais. Pour une distribution publique, il faudra ensuite générer un APK/AAB signé avec une clé de signature privée.
 
 ## Règles de calcul
 
