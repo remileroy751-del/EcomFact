@@ -63,3 +63,10 @@ Android transmet l'image de la facture à WhatsApp si l'application est install�
 
 ## Correction de compilation JVM
 Java et Kotlin ciblent désormais tous deux JVM 17, conformément au JDK 17 configuré dans GitHub Actions.
+
+## Modification et suppression d'une facture
+
+- Supprimer une facture retire sa consommation et sa poubelle du solde de la chambre. Les paiements restent enregistrés : un trop-perçu devient une avance, déduite de la facture suivante.
+- Modifier une facture ajuste le solde de la différence. La ligne « Impayé » n'est modifiable que sur la dernière facture de la chambre.
+- Pour la dernière facture, l'index de référence de la chambre est aussi mis à jour.
+- Les factures suivantes déjà établies ne sont pas recalculées.
