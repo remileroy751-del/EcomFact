@@ -50,23 +50,63 @@ class MainActivity : Activity() {
     }
     private lateinit var body:LinearLayout
     private fun text(s:String,size:Float=15f,bold:Boolean=false,color:Int=Color.DKGRAY):TextView=TextView(this).apply{text=s;textSize=size;setTextColor(color);if(bold)setTypeface(null,1);setPadding(2,7,2,7)}
-    private fun field(hint:String,value:String="",numeric:Boolean=false):EditText=EditText(this).apply{this.hint=hint;setText(value);textSize=16f;setSingleLine(true);setPadding(12,8,12,8);background=rounded(Color.WHITE,Color.LTGRAY);if(numeric)inputType=android.text.InputType.TYPE_CLASS_NUMBER}
-    private fun rounded(fill:Int,stroke:Int=fill):GradientDrawable=GradientDrawable().apply{setColor(fill);cornerRadius=14f;setStroke(1,stroke)}
+    private fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
+    private fun field(hint:String,value:String="",numeric:Boolean=false,fill:Int=Color.WHITE,stroke:Int=Color.LTGRAY,strokeWidth:Int=1):EditText=EditText(this).apply{this.hint=hint;setText(value);textSize=16f;setSingleLine(true);setPadding(dp(12),dp(10),dp(12),dp(10));background=rounded(fill,stroke,strokeWidth,dp(10).toFloat());if(numeric)inputType=android.text.InputType.TYPE_CLASS_NUMBER}
+    private fun rounded(fill:Int,stroke:Int=fill,strokeWidth:Int=1,radius:Float=14f):GradientDrawable=GradientDrawable().apply{setColor(fill);cornerRadius=radius;setStroke(strokeWidth,stroke)}
     private fun button(label:String,action:()->Unit, color:Int=blue):Button=Button(this).apply{text=label;isAllCaps=false;setTextColor(Color.WHITE);background=rounded(color,color);setPadding(12,5,12,5);setOnClickListener{action()};layoutParams=LinearLayout.LayoutParams(-1,-2).apply{topMargin=8;bottomMargin=5}}
     private fun gap(){body.addView(View(this),LinearLayout.LayoutParams(1,10))}
-    private fun setupScreen(){
+    private fun setupScreen(count0:Int=1,rate0:Int=150,garbage0:Int=300){
         val b=base("Bienvenue sur EcomFact")
-        b.addView(text("Paramétrage initial",22f,true,navy));b.addView(text("Combien de chambres souhaitez-vous gérer ? (maximum 10)"))
-        val spinner=Spinner(this);spinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,(1..10).map{it.toString()+" chambre(s)"});b.addView(spinner)
-        val names= mutableListOf<EditText>();val indexes= mutableListOf<EditText>();val phones= mutableListOf<EditText>();val rows=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};b.addView(rows)
-        fun render(){rows.removeAllViews();names.clear();indexes.clear();phones.clear();for(i in 0 until spinner.selectedItemPosition+1){rows.addView(text("Ch${i+1} – Responsable" ,16f,true,navy));val n=field("Prénom / nom du responsable");val ix=field("Index de départ", "0",true);val ph=field("Téléphone (facultatif)","00228");names.add(n);indexes.add(ix);phones.add(ph);rows.addView(n);rows.addView(ix);rows.addView(ph)}}
-        spinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{override fun onNothingSelected(p:android.widget.AdapterView<*>?){};override fun onItemSelected(p:android.widget.AdapterView<*>?,v:View?,pos:Int,id:Long){render()}}
-        b.addView(text("Tarif du kWh (FCFA)"));val r=field("150","150",true);b.addView(r);b.addView(text("Montant de la vidange de la poubelle (par chambre)"));val g=field("300","300",true);b.addView(g)
-        b.addView(text("Devise utilisée : FCFA (par défaut)"));b.addView(button("Enregistrer les paramètres",{
-            val rr=r.text.toString().toIntOrNull();val gg=g.text.toString().toIntOrNull();if(rr==null||rr<0||gg==null||gg<0||names.any{it.text.isBlank()}||indexes.any{(it.text.toString().toIntOrNull()?:-1)<0}){toast("Vérifiez les noms, tarifs et index de départ.");return@button}
-            rate=rr;garbage=gg;rooms.clear();for(i in names.indices)rooms.add(Room(names[i].text.toString().trim(),indexes[i].text.toString().toInt(),phones[i].text.toString().trim()));save();homeScreen()
+        b.addView(text("Paramétrage initial",22f,true,navy))
+        b.addView(text("Étape 1 sur 2 : informations générales",14f,false,Color.GRAY))
+        b.addView(text("Combien de chambres souhaitez-vous gérer ? (maximum 10)"))
+        val spinner=Spinner(this);spinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,(1..10).map{it.toString()+" chambre(s)"});spinner.setSelection(count0-1);b.addView(spinner)
+        b.addView(text("Tarif du kWh (FCFA)"));val r=field("150",rate0.toString(),true,Color.rgb(240,246,255),Color.rgb(150,185,240),dp(2));b.addView(r)
+        b.addView(text("Montant de la vidange de la poubelle (par chambre)"));val g=field("300",garbage0.toString(),true,Color.rgb(240,246,255),Color.rgb(150,185,240),dp(2));b.addView(g)
+        b.addView(text("Devise utilisée : FCFA (par défaut)"))
+        b.addView(button("Suivant : définir les chambres",{
+            val rr=r.text.toString().toIntOrNull();val gg=g.text.toString().toIntOrNull()
+            if(rr==null||rr<0||gg==null||gg<0){toast("Vérifiez le tarif et le montant de la poubelle.");return@button}
+            val n=spinner.selectedItemPosition+1
+            roomsForm(n,"Configuration des chambres","Valider et commencer",emptyList(),{setupScreen(n,rr,gg)}){list->rate=rr;garbage=gg;rooms.clear();rooms.addAll(list);save();homeScreen()}
         },Color.rgb(15,145,75)))
-        render()
+    }
+    private val pastelFill=listOf(Color.rgb(232,240,254),Color.rgb(230,246,236),Color.rgb(255,243,224),Color.rgb(252,232,240),Color.rgb(240,234,252))
+    private val pastelStroke=listOf(Color.rgb(150,185,240),Color.rgb(140,205,165),Color.rgb(240,195,120),Color.rgb(235,165,190),Color.rgb(185,165,235))
+    // Formulaire unique : nom, index initial et contact de toutes les chambres, validés en un seul clic.
+    private fun roomsForm(count:Int,title:String,submit:String,current:List<Room>,onBack:()->Unit,onValidate:(List<Room>)->Unit){
+        val b=base(title)
+        b.addView(text("Renseignez le nom du responsable et l’index initial du compteur de chaque chambre, puis validez une seule fois.",15f))
+        if(count<current.size)b.addView(text("⚠ Les chambres ${count+1} à ${current.size} seront retirées.",14f,true,Color.rgb(180,45,45)))
+        gap()
+        val names=mutableListOf<EditText>();val indexes=mutableListOf<EditText>();val phones=mutableListOf<EditText>()
+        for(i in 0 until count){
+            val room=current.getOrNull(i);val fill=pastelFill[i%pastelFill.size];val stroke=pastelStroke[i%pastelStroke.size]
+            val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(14),dp(12),dp(14),dp(14));background=rounded(fill,stroke,dp(1),dp(16).toFloat())}
+            card.addView(text("Chambre ${i+1}",18f,true,navy))
+            fun label(t:String)=text(t,13f,true,Color.rgb(70,80,100))
+            val n=field("Prénom / nom du responsable",room?.name?:"",false,Color.WHITE,stroke,dp(2))
+            val ix=field("Index initial du compteur",(room?.index?:0).toString(),true,Color.WHITE,stroke,dp(2))
+            val ph=field("Téléphone (facultatif)",room?.phone?.ifBlank{"00228"}?:"00228",false,Color.WHITE,stroke,dp(2))
+            card.addView(label("Nom du responsable"));card.addView(n);card.addView(label("Index initial"));card.addView(ix);card.addView(label("Téléphone (facultatif)"));card.addView(ph)
+            names.add(n);indexes.add(ix);phones.add(ph)
+            b.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(12)})
+        }
+        b.addView(button(submit,{
+            var firstError:EditText?=null
+            for(i in 0 until count){
+                if(names[i].text.isBlank()){names[i].error="Nom obligatoire";if(firstError==null)firstError=names[i]}
+                val v=indexes[i].text.toString().toIntOrNull()
+                if(v==null||v<0){indexes[i].error="Index invalide";if(firstError==null)firstError=indexes[i]}
+            }
+            if(firstError!=null){firstError.requestFocus();toast("Complétez les champs signalés.");return@button}
+            val now=System.currentTimeMillis()
+            onValidate((0 until count).map{i->
+                val old=current.getOrNull(i);val phone=phones[i].text.toString().trim().let{if(it=="00228")"" else it}
+                Room(names[i].text.toString().trim(),indexes[i].text.toString().toInt(),phone,old?.debt?:0,old?.since?:now)
+            })
+        },Color.rgb(15,145,75)))
+        b.addView(button("Retour",onBack,navy))
     }
     private fun homeScreen(){val b=base("EcomFact – Tableau de bord");b.addView(text("Vos factures d’électricité, simplement.",18f,true,navy));b.addView(text("${rooms.size} chambre(s) • ${money(rate)} / kWh • Poubelle : ${money(garbage)}"))
         b.addView(button("＋  Établir de nouvelles factures",{newBillsScreen()},Color.rgb(15,145,75)))
@@ -116,11 +156,11 @@ class MainActivity : Activity() {
     private fun historyScreen(){val b=base("Toutes les factures");if(bills.isEmpty())b.addView(text("Aucune facture pour le moment."));bills.asReversed().forEach{bill->val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,10,12,10);background=rounded(Color.WHITE,Color.LTGRAY)};card.addView(text("Ch${bill.room+1} – ${bill.roomName}",17f,true,navy));card.addView(text("${bill.date} • ${bill.consumption} kWh • ${money(bill.total)}"));card.addView(button("Ouvrir la facture",{invoiceScreen(bill)}));b.addView(card);gap()};b.addView(button("Retour à l’accueil",{homeScreen()},navy))}
     private fun settingsScreen(){val b=base("Paramètres avancés");b.addView(text("Modifier les tarifs et informations",19f,true,navy));b.addView(text("Prix du kWh (FCFA)"));val r=field("Tarif",rate.toString(),true);b.addView(r);b.addView(text("Vidange poubelle par chambre (FCFA)"));val g=field("Poubelle",garbage.toString(),true);b.addView(g);b.addView(text("Devise"));val c=Spinner(this);c.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,listOf("FCFA","EUR","USD"));c.setSelection(listOf("FCFA","EUR","USD").indexOf(currency).coerceAtLeast(0));b.addView(c)
         b.addView(button("Enregistrer les tarifs",{val nr=r.text.toString().toIntOrNull();val ng=g.text.toString().toIntOrNull();if(nr==null||ng==null||nr<0||ng<0){toast("Montants invalides");return@button};rate=nr;garbage=ng;currency=c.selectedItem.toString();save();toast("Paramètres mis à jour");homeScreen()}))
-        b.addView(text("Nombre de chambres",18f,true,navy));b.addView(button("Modifier le nombre de chambres (${rooms.size})",{
-            val sp=Spinner(this);sp.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,(1..10).map{ "$it chambre(s)" });sp.setSelection(rooms.size-1)
-            AlertDialog.Builder(this).setTitle("Nombre de chambres à gérer").setView(sp).setNegativeButton("Annuler",null).setPositiveButton("Appliquer"){_,_->val count=sp.selectedItemPosition+1;while(rooms.size<count)rooms.add(Room("Ch${rooms.size+1}",0,"",since=System.currentTimeMillis()));while(rooms.size>count)rooms.removeAt(rooms.lastIndex);save();settingsScreen()}.show()
+        b.addView(text("Chambres",18f,true,navy));b.addView(text("Nombre de chambres à gérer"))
+        val sp=Spinner(this);sp.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,(1..10).map{ "$it chambre(s)" });sp.setSelection((rooms.size-1).coerceAtLeast(0));b.addView(sp)
+        b.addView(button("Configurer les chambres (noms, index, contacts)",{
+            roomsForm(sp.selectedItemPosition+1,"Configuration des chambres","Valider les chambres",rooms.toList(),{settingsScreen()}){list->rooms.clear();rooms.addAll(list);save();toast("Chambres mises à jour");homeScreen()}
         },navy))
-        b.addView(text("Modifier les chambres, index de référence et contacts",18f,true,navy));rooms.forEachIndexed{i,room->b.addView(text("Ch${i+1}"));val n=field("Nom",room.name);val ix=field("Ancien index",room.index.toString(),true);val ph=field("Téléphone (00228...)",room.phone.ifBlank{"00228"});b.addView(n);b.addView(ix);b.addView(ph);b.addView(button("Enregistrer Ch${i+1}",{val v=ix.text.toString().toIntOrNull();if(n.text.isBlank()||v==null||v<0){toast("Informations invalides");return@button};room.name=n.text.toString().trim();room.index=v;room.phone=ph.text.toString().trim();save();toast("Chambre mise à jour")}))}
         b.addView(button("Modifier / supprimer les factures",{historyScreen()}));b.addView(button("Réinitialiser toute l’application",{AlertDialog.Builder(this).setTitle("Réinitialisation").setMessage("Toutes les chambres et factures seront supprimées. Continuer ?").setNegativeButton("Annuler",null).setPositiveButton("Réinitialiser"){_,_->prefs.edit().clear().apply();rooms.clear();bills.clear();payments.clear();setupScreen()}.show()},Color.rgb(180,45,45)));b.addView(button("Retour",{homeScreen()},navy))
     }
     private fun invoiceScreen(bill:Bill){currentBill=bill;val b=base("Facture – Ch${bill.room+1}");val invoice=invoiceView(bill);b.addView(invoice);b.addView(button("Enregistrer la facture dans la galerie (PNG)",{savePng(bill,invoice)} ,Color.rgb(15,145,75)));b.addView(button("Envoyer à ${bill.roomName} (WhatsApp)",{sharePng(bill,invoice)}));b.addView(button("Modifier cette facture",{editBill(bill)} ,navy));b.addView(button("Retour aux factures",{historyScreen()},navy))}
@@ -132,5 +172,5 @@ class MainActivity : Activity() {
     private fun savePng(x:Bill,v:View){try{val bmp=renderBitmap(v);val values=ContentValues().apply{put(MediaStore.Images.Media.DISPLAY_NAME,"EcomFact_Ch${x.room+1}_${x.date.replace('/','-')}.png");put(MediaStore.Images.Media.MIME_TYPE,"image/png");put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/EcomFact")};val uri=contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values)?:throw Exception("Galerie inaccessible");contentResolver.openOutputStream(uri)?.use{bmp.compress(Bitmap.CompressFormat.PNG,100,it)};toast("Facture enregistrée dans Pictures/EcomFact") }catch(e:Exception){toast("Enregistrement impossible : ${e.message}")}}
     private fun sharePng(x:Bill,v:View){try{val bmp=renderBitmap(v);val dir=File(cacheDir,"shared").apply{mkdirs()};val file=File(dir,"EcomFact_Ch${x.room+1}.png");file.outputStream().use{bmp.compress(Bitmap.CompressFormat.PNG,100,it)};val uri=FileProvider.getUriForFile(this,"$packageName.provider",file);val send=Intent(Intent.ACTION_SEND).apply{type="image/png";putExtra(Intent.EXTRA_STREAM,uri);putExtra(Intent.EXTRA_TEXT,"Facture d’électricité – Ch${x.room+1} ${x.roomName}${rooms.getOrNull(x.room)?.phone?.takeIf{it.isNotBlank()}?.let{" • Téléphone : $it"}?:""}");addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)};try{send.setPackage("com.whatsapp");startActivity(send)}catch(_:Exception){send.setPackage(null);startActivity(Intent.createChooser(send,"Envoyer la facture"))}}catch(e:Exception){toast("Partage impossible : ${e.message}")}}
     private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_LONG).show()
-    override fun onBackPressed(){homeScreen()}
+    override fun onBackPressed(){if(rooms.isEmpty())super.onBackPressed() else homeScreen()}
 }

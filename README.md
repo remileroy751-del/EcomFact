@@ -70,3 +70,8 @@ Java et Kotlin ciblent désormais tous deux JVM 17, conformément au JDK 17 conf
 - Modifier une facture ajuste le solde de la différence. La ligne « Impayé » n'est modifiable que sur la dernière facture de la chambre.
 - Pour la dernière facture, l'index de référence de la chambre est aussi mis à jour.
 - Les factures suivantes déjà établies ne sont pas recalculées.
+
+## Configuration des chambres
+
+- Au premier lancement : étape 1 (nombre de chambres, tarif, poubelle), puis étape 2 : un seul formulaire pour le nom et l'index initial de toutes les chambres, avec un seul bouton de validation.
+- Plus tard : Paramètres avancés > Configurer les chambres. Les soldes impayés sont conservés ; les chambres ajoutées démarrent à zéro.
